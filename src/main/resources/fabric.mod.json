@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "death-firework",
+	"version": "1.2",
+	"name": "Death Firework",
+	"description": "Launches a harmless firework where a player dies. Configured in config/death-firework.json.",
+	"environment": "*",
+	"entrypoints": { "main": ["deathfirework.DeathFirework"] },
+	"depends": { "minecraft": "~26.3", "fabric-api": "*" }
+}
