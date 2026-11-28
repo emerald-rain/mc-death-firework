@@ -68,10 +68,10 @@ public class DeathFirework implements ModInitializer {
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !ROCKETS.contains(source.getDirectEntity()));
 
-		ServerTickEvents.END_WORLD_TICK.register(level -> {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ROCKETS.removeIf(Entity::isRemoved);
 			for (Entity rocket : ROCKETS) {
-				if (rocket.level() != level) continue;
+				ServerLevel level = (ServerLevel) rocket.level();
 				if (config.dust.enabled()) emit(level, rocket, dust, config.dust.count(), config.dust.spread(), 0);
 				emit(level, rocket, ParticleTypes.FLAME, config.flame);
 				emit(level, rocket, ParticleTypes.CAMPFIRE_COSY_SMOKE, config.smoke);
