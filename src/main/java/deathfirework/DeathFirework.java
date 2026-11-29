@@ -7,10 +7,12 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -45,6 +47,9 @@ public class DeathFirework implements ModInitializer {
 		Dust dust = new Dust(true, "#FF4000", "#660000", 2.0f, 10, 0.15);
 		Particles flame = new Particles(true, 3, 0.1, 0.02);
 		Particles smoke = new Particles(true, 1, 0.05, 0.01);
+		// Chat message on launch. Placeholders: {player} {x} {y} {z} {dimension}; § color codes allowed.
+		boolean announce = true;
+		String announceMessage = "§6✹ §7Firework over §f{x}, {y}, {z} §c({dimension})";
 	}
 
 	/** Rockets launched by this mod: they deal no damage and get the trail. */
@@ -63,7 +68,9 @@ public class DeathFirework implements ModInitializer {
 			stack.set(DataComponents.FIREWORKS, fireworks);
 			// Slightly above the death position so the rocket does not clip into the ground.
 			Entity rocket = new FireworkRocketEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), stack);
-			if (player.level().addFreshEntity(rocket)) ROCKETS.add(rocket);
+			if (!player.level().addFreshEntity(rocket)) return;
+			ROCKETS.add(rocket);
+			if (config.announce) announce(player);
 		});
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !ROCKETS.contains(source.getDirectEntity()));
@@ -103,6 +110,17 @@ public class DeathFirework implements ModInitializer {
 				new IntArrayList(s.fadeColors().stream().mapToInt(DeathFirework::rgb).toArray()),
 				s.trail(), s.twinkle())).toList());
 		dust = new DustColorTransitionOptions(rgb(config.dust.fromColor()), rgb(config.dust.toColor()), config.dust.scale());
+	}
+
+	static void announce(ServerPlayer player) {
+		BlockPos pos = player.blockPosition();
+		String text = config.announceMessage
+				.replace("{player}", player.getName().getString())
+				.replace("{x}", String.valueOf(pos.getX()))
+				.replace("{y}", String.valueOf(pos.getY()))
+				.replace("{z}", String.valueOf(pos.getZ()))
+				.replace("{dimension}", player.level().dimension().identifier().getPath());
+		player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(text), false);
 	}
 
 	static int rgb(String hex) {

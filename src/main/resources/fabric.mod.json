@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"id": "death-firework",
-	"version": "1.2",
+	"version": "1.3",
 	"name": "Death Firework",
 	"description": "Launches a harmless firework where a player dies. Configured in config/death-firework.json.",
 	"environment": "*",
