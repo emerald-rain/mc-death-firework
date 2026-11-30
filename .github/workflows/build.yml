@@ -1,6 +1,11 @@
 name: build
 on: [push, workflow_dispatch]
 
+# Every push builds. A release is made only when the version in fabric.mod.json
+# has no release yet, so bumping that version is the only way to publish.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +23,16 @@ jobs:
         with:
           name: death-firework
           path: build/libs/*.jar
+      - name: Release new version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(jq -r .version src/main/resources/fabric.mod.json)"
+          if gh release view "$v" >/dev/null 2>&1; then
+            echo "$v is already released, nothing to do."
+            exit 0
+          fi
+          # Fixed file name, so releases/latest/download/death-firework.jar always works.
+          cp "$(ls build/libs/*.jar | grep -v -- -sources | head -1)" death-firework.jar
+          gh release create "$v" death-firework.jar --title "$v" --generate-notes --latest
